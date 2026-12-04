@@ -8,6 +8,8 @@ services:
       dockerfile: .devcontainer/Dockerfile
     volumes:
       - ..:/workspace:cached
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${USERPROFILE}/.aws:/root/.aws
     command: sleep infinity
     depends_on:
       - postgres

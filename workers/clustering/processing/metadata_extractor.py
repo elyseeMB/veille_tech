@@ -32,7 +32,7 @@ class MetadataExtractor:
 
     def __init__(self, account_id: str, api_token: str):
         is_prod = os.getenv("ENVIRONMENT") == "production"
-        model = "qwen/qwen3-30b-a3b-fp8"
+        model = "google/gemma-4-26b-a4b-it"
         self.__url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/{model}"
         self.__headers = {
             "Authorization": f"Bearer {api_token}",
@@ -67,17 +67,29 @@ class MetadataExtractor:
             Analyze the following article and extract precise metadata.
 
             Title: {article.title}
+
             Content:
             {full_text}
 
-            Respond strictly with a JSON object containing:
-            - "main_topic": the SPECIFIC technology, product, event, or incident discussed.
-            NOT a category. NOT a domain.
-            Always prefer: "[product] [version] release", "[group] [platform] attack", "[company A] [company B] acquisition"
+            ---
+            Extract metadata from the article above. Return a JSON object with two fields:
 
-            - "keywords": 3 to 5 SPECIFIC named entities only.
-            Include: [product names], [company names], [protocol names], [CVE IDs], [version numbers], [person names]
-            Exclude generic words — only named entities.
+            "main_topic": one concrete phrase (max 12 words) naming the specific event,
+            release, incident or deal the article is about. It must be specific enough to
+            tell this article apart from other articles in the same field.
+
+            "keywords": 0 to 5 named entities that appear in the article: product names,
+            company names, threat actor names, protocols, CVE IDs, version numbers, people.
+            Copy them exactly as written in the article. If the article contains fewer than
+            3 such entities, return fewer; never pad the list. Never include generic terms
+            such as "security", "vulnerability", "attack", "malware", "cloud", "AI",
+            "update", "researchers".
+
+            Example
+            Article: Acme Corp released Acme VPN 4.2 to fix CVE-2026-0001, which the group
+            ShadowKite was exploiting against telecom operators.
+            Output: {{"main_topic": "Acme VPN 4.2 patch for CVE-2026-0001 exploited by ShadowKite",
+            "keywords": ["Acme VPN 4.2", "CVE-2026-0001", "ShadowKite", "Acme Corp"]}}
             """
 
             response = requests.post(
@@ -89,6 +101,8 @@ class MetadataExtractor:
                         {"role": "user", "content": user_prompt},
                     ],
                     "temperature": 0.1,
+                    "max_completion_tokens": 300,
+                    "chat_template_kwargs": {"enable_thinking": False},
                 },
                 timeout=120,
             )
