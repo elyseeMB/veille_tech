@@ -128,7 +128,7 @@ class PostgresRepository(BaseRepository):
                                 url=row[2],
                                 keywords=row[3] or [],
                                 embedding=(
-                                    list(row[4]) if row[4] is not None else None
+                                    row[4].to_list() if row[4] is not None else None
                                 ),
                                 category=row[5] or "",
                             )
