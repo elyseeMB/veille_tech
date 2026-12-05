@@ -16,7 +16,7 @@ services:
       POSTGRES_PASSWORD: "postgres"
 
   minio:
-    image: minio/minio:latest
+    image: "pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -25,22 +25,22 @@ services:
       MINIO_ROOT_PASSWORD: "minioadmin"
     volumes:
       - "minio-data-veille-tech:/data"
-    command: server /data --console-address ":9001"
+    command: "server /data --console-address ':9001'"
 
   minio-init:
-    image: minio/mc:latest
+    image: "pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
     depends_on:
-      - minio
+      - "minio"
     entrypoint: >
       /bin/sh -c "
-      until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 1; done;
-      mc mb local/veille-scatter --ignore-existing;
-      mc anonymous set download local/veille-scatter;
+      until mcli alias set local http://minio:9000 minioadmin minioadmin; do sleep 1; done;
+      mcli mb local/veille-scatter --ignore-existing;
+      mcli anonymous set download local/veille-scatter;
       echo 'MinIO bucket veille-scatter ready';
       "
 
 volumes:
   postgres-data-veille-tech:
     external: true
-    name: veille_tech_go_postgres-data-veille-tech
+    name: "veille_tech_go_postgres-data-veille-tech"
   minio-data-veille-tech:
